@@ -1,0 +1,81 @@
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public class Player : MonoBehaviour
+{
+    private InputAction moveAction;
+    private Vector2 moveInput;
+    private bool isJumpStarted = false;
+    private bool isJumpHolding = false;
+    InputAction jumpAction;
+    [SerializeField] float moveSpeed = 3f;
+    [SerializeField] float jumpForce = 5f;
+    [SerializeField] float SlamForce = 7f;
+
+    Rigidbody2D rb;
+    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    void Start()
+    {
+        rb = GetComponent<Rigidbody2D>();
+        moveAction = new InputAction("Move", binding: "<Gamepad>/leftStick");
+        moveAction.AddCompositeBinding("2DVector")
+            .With("Up", "<Keyboard>/upArrow")
+            .With("Down", "<Keyboard>/downArrow")
+            .With("Left", "<Keyboard>/leftArrow")
+            .With("Right", "<Keyboard>/rightArrow")
+            .With("Up", "<Keyboard>/w")
+            .With("Down", "<Keyboard>/s")
+            .With("Left", "<Keyboard>/a")
+            .With("Right", "<Keyboard>/d");
+
+        moveAction.performed += ctx => moveInput = ctx.ReadValue<Vector2>();
+        moveAction.canceled += ctx => moveInput = Vector2.zero; // stop on key release
+        moveAction.Enable();
+
+        jumpAction = new InputAction("Jump", InputActionType.Value);
+        jumpAction.AddCompositeBinding("1DAxis")
+            .With("Positive", "<Keyboard>/space");
+        jumpAction.performed += ctx =>
+        {
+            isJumpStarted = true;
+        };
+        jumpAction.canceled += ctx =>
+        {
+            isJumpStarted = false;
+            isJumpHolding = false;
+        };
+        jumpAction.Enable();
+
+    }
+
+
+    void Update()
+    {
+        Debug.Log("Movement input: " + moveInput);
+        rb.linearVelocity = new Vector2(moveSpeed * moveInput.x, rb.linearVelocityY);
+        if (isJumpStarted)
+        {
+            rb.linearVelocity = new Vector2(rb.linearVelocityX, jumpForce * 1);
+            isJumpStarted = false; // reset to prevent continus jump
+            // todo, prevent double jumps, add later with superpower maybe
+
+        }
+        else if (isJumpHolding)
+        {
+            // holding jump
+            // rb.linearVelocity = new Vector2(rb.linearVelocityX, SlamForce * -1);
+        }
+    }
+
+    void OnDestroy()
+    {
+        // Unsubscribe and disable the action when the object is destroyed
+        moveAction.Disable();
+        moveAction.Dispose();
+
+        jumpAction.Disable();
+        jumpAction.Dispose();
+
+    }
+}
