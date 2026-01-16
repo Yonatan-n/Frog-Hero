@@ -1,4 +1,3 @@
-using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -14,15 +13,19 @@ public class Player : MonoBehaviour
     [SerializeField] float groundCheckRadius = 0.2f;
     [SerializeField] Transform groundCheck;
     [SerializeField] LayerMask groundLayer;
-    [SerializeField] float moveSpeed = 3f;
-    [SerializeField] float jumpForce = 5f;
-    [SerializeField] float SlamForce = 7f;
+    [SerializeField] float moveSpeed = 5f;
+    [SerializeField] float jumpForce = 7f;
+    // [SerializeField] float SlamForce = 7f;
 
     Rigidbody2D rb;
+    Animator animator;
+    SpriteRenderer spriteRenderer;
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
         rb = GetComponent<Rigidbody2D>();
+        animator = GetComponent<Animator>();
+        spriteRenderer = GetComponent<SpriteRenderer>();
         moveAction = new InputAction("Move", binding: "<Gamepad>/leftStick");
         moveAction.AddCompositeBinding("2DVector")
             .With("Up", "<Keyboard>/upArrow")
@@ -57,7 +60,7 @@ public class Player : MonoBehaviour
 
     void Update()
     {
-        Debug.Log("Movement input: " + moveInput);
+        // Debug.Log("Movement input: " + moveInput);
         rb.linearVelocity = new Vector2(moveSpeed * moveInput.x, rb.linearVelocityY);
         if (isJumpStarted && isGrounded)
         {
@@ -71,6 +74,7 @@ public class Player : MonoBehaviour
             // holding jump
             // rb.linearVelocity = new Vector2(rb.linearVelocityX, SlamForce * -1);
         }
+        SetAnimation();
     }
 
     void OnDestroy()
@@ -87,5 +91,33 @@ public class Player : MonoBehaviour
     void FixedUpdate()
     {
         isGrounded = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, groundLayer);
+    }
+
+    void SetAnimation()
+    {
+        var anim_idle = "Player_Idle";
+        var anim_walk = "Player_Walk";
+        var anim_jump = "Player_Jump";
+        var anim_fall = "Player_Fall";
+
+        spriteRenderer.flipX = moveInput.x < 0; // flip if going backwards
+        if (isGrounded)
+        {
+            if (moveInput == Vector2.zero)
+                animator.Play(anim_idle);
+            else
+            {
+                animator.Play(anim_walk);
+            }
+        }
+        else
+        {
+            // jump
+            Debug.Log("here jump" + (rb.linearVelocityY > 0).ToString());
+            if (rb.linearVelocityY > 0)
+                animator.Play(anim_jump);
+            else
+                animator.Play(anim_fall);
+        }
     }
 }
