@@ -8,7 +8,12 @@ public class Player : MonoBehaviour
     private Vector2 moveInput;
     private bool isJumpStarted = false;
     private bool isJumpHolding = false;
+    private bool isGrounded;
+
     InputAction jumpAction;
+    [SerializeField] float groundCheckRadius = 0.2f;
+    [SerializeField] Transform groundCheck;
+    [SerializeField] LayerMask groundLayer;
     [SerializeField] float moveSpeed = 3f;
     [SerializeField] float jumpForce = 5f;
     [SerializeField] float SlamForce = 7f;
@@ -54,7 +59,7 @@ public class Player : MonoBehaviour
     {
         Debug.Log("Movement input: " + moveInput);
         rb.linearVelocity = new Vector2(moveSpeed * moveInput.x, rb.linearVelocityY);
-        if (isJumpStarted)
+        if (isJumpStarted && isGrounded)
         {
             rb.linearVelocity = new Vector2(rb.linearVelocityX, jumpForce * 1);
             isJumpStarted = false; // reset to prevent continus jump
@@ -77,5 +82,10 @@ public class Player : MonoBehaviour
         jumpAction.Disable();
         jumpAction.Dispose();
 
+    }
+
+    void FixedUpdate()
+    {
+        isGrounded = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, groundLayer);
     }
 }
