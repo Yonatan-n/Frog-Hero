@@ -8,6 +8,7 @@ public class Player : MonoBehaviour
     private bool isJumpStarted = false;
     private bool isJumpHolding = false;
     private bool isGrounded;
+    int jumpsCounter;
 
     InputAction jumpAction;
     [SerializeField] float groundCheckRadius = 0.2f;
@@ -15,6 +16,7 @@ public class Player : MonoBehaviour
     [SerializeField] LayerMask groundLayer;
     [SerializeField] float moveSpeed = 5f;
     [SerializeField] float jumpForce = 7f;
+    [SerializeField] int extraJumpsValue = 1;
     // [SerializeField] float SlamForce = 7f;
 
     Rigidbody2D rb;
@@ -26,6 +28,7 @@ public class Player : MonoBehaviour
         rb = GetComponent<Rigidbody2D>();
         animator = GetComponent<Animator>();
         spriteRenderer = GetComponent<SpriteRenderer>();
+        jumpsCounter = extraJumpsValue;
         moveAction = new InputAction("Move", binding: "<Gamepad>/leftStick");
         moveAction.AddCompositeBinding("2DVector")
             .With("Up", "<Keyboard>/upArrow")
@@ -61,19 +64,35 @@ public class Player : MonoBehaviour
     void Update()
     {
         // Debug.Log("Movement input: " + moveInput);
+        // move left/right 
         rb.linearVelocity = new Vector2(moveSpeed * moveInput.x, rb.linearVelocityY);
-        if (isJumpStarted && isGrounded)
-        {
-            rb.linearVelocity = new Vector2(rb.linearVelocityX, jumpForce * 1);
-            isJumpStarted = false; // reset to prevent continus jump
-            // todo, prevent double jumps, add later with superpower maybe
 
+        // first, reset jump counter, to avoid reset after jump is being performed
+
+        if (isGrounded && isJumpStarted)
+        {
+            // jump from ground    
+            rb.linearVelocity = new Vector2(rb.linearVelocityX, jumpForce * 1);
+            isJumpStarted = false; // reset to prevent continus jump by holding space
+        }
+        else if (isGrounded)
+        {
+            // reset on ground
+            jumpsCounter = extraJumpsValue;
+        }
+        else if (isJumpStarted && jumpsCounter-- > 0)
+        {
+            // air jump
+            rb.linearVelocity = new Vector2(rb.linearVelocityX, jumpForce * 1);
+            isJumpStarted = false; // reset to prevent continus jump by holding space
         }
         else if (isJumpHolding)
         {
             // holding jump
             // rb.linearVelocity = new Vector2(rb.linearVelocityX, SlamForce * -1);
         }
+
+
         SetAnimation();
     }
 
@@ -106,9 +125,7 @@ public class Player : MonoBehaviour
             if (moveInput == Vector2.zero)
                 animator.Play(anim_idle);
             else
-            {
                 animator.Play(anim_walk);
-            }
         }
         else
         {
