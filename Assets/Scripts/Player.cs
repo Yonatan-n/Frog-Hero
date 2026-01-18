@@ -1,8 +1,12 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 public class Player : MonoBehaviour
 {
+
+    public int health = 100;
+    public const int SPIKE_DMG = 20;
     private InputAction moveAction;
     private Vector2 moveInput;
     private bool isJumpStarted = false;
@@ -136,5 +140,34 @@ public class Player : MonoBehaviour
             else
                 animator.Play(anim_fall);
         }
+    }
+
+    void OnCollisionEnter2D(Collision2D collision)
+    {
+        if (collision.gameObject.tag == "Damage")
+        {
+            ChangeHealth(-SPIKE_DMG);
+            // half jump
+            rb.linearVelocity = new Vector2(rb.linearVelocityX, jumpForce / 2);
+            StartCoroutine(ReciveDamage());
+        }
+    }
+    IEnumerator ReciveDamage()
+    {
+        spriteRenderer.color = Color.red;
+        yield return new WaitForSeconds(0.1f);
+        spriteRenderer.color = Color.white; // reset
+    }
+    void ChangeHealth(int change)
+    {
+        health += change;
+        if (health <= 0)
+        {
+            Die();
+        }
+    }
+    void Die()
+    {
+        SceneLoader.ReloadCurrentScene();
     }
 }
